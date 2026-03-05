@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "HRMS API",
+    "description": "Test HRMS backend – health, register, login, role-based routes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "description": "Check if the server is running. No auth needed."
+      }
+    },
+    {
+      "name": "2. Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Admin User\",\n  \"email\": \"admin@hrms.com\",\n  \"password\": \"admin123\",\n  \"role\": \"admin\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register",
+        "description": "Register a new user. Use same email/password in Login."
+      }
+    },
+    {
+      "name": "3. Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json.token) {",
+              "  pm.collectionVariables.set('token', json.token);",
+              "  console.log('Token saved to collection variable {{token}}');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@hrms.com\",\n  \"password\": \"admin123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login",
+        "description": "Login to get a JWT. The token is auto-saved to the collection variable 'token' so protected requests (4–7) work without copying."
+      }
+    },
+    {
+      "name": "4. Admin only (protected)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/test/admin-only",
+        "description": "Requires admin role. Set 'token' variable after Login."
+      }
+    },
+    {
+      "name": "5. Manager only (protected)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/test/manager-only",
+        "description": "Requires manager role."
+      }
+    },
+    {
+      "name": "6. Employee only (protected)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/test/employee-only",
+        "description": "Requires employee role."
+      }
+    },
+    {
+      "name": "7. Admin or Manager (protected)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/test/admin-manager",
+        "description": "Requires admin or manager role."
+      }
+    }
+  ]
+}
